@@ -1,0 +1,15 @@
+{
+  "connections": [
+    {
+      "client": "192.0.2.10:51234",
+      "server": "198.51.100.20:443",
+      "status": "refused",
+      "packetIndices": [
+        0,
+        1
+      ]
+    }
+  ],
+  "outsideIndices": [],
+  "unparsedIndices": []
+}

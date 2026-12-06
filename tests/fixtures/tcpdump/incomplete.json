@@ -1,0 +1,26 @@
+{
+  "connections": [
+    {
+      "client": "192.0.2.10:51234",
+      "server": "198.51.100.20:443",
+      "status": "incomplete",
+      "packetIndices": [
+        0,
+        1
+      ]
+    },
+    {
+      "client": "192.0.2.11:51235",
+      "server": "203.0.113.42:80",
+      "status": "incomplete",
+      "packetIndices": [
+        3,
+        4
+      ]
+    }
+  ],
+  "outsideIndices": [
+    2
+  ],
+  "unparsedIndices": []
+}
