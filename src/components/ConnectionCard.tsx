@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { formatEndpoint, type Connection } from '../analyze/handshake'
+import { formatEndpoint } from '../parse/tcpdump'
+import type { Connection } from '../rules/types'
 import { SequenceDiagram } from './SequenceDiagram'
 import { StatusBadge } from './StatusBadge'
 

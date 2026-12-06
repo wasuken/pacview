@@ -1,5 +1,5 @@
-import { formatEndpoint, type Connection } from '../analyze/handshake'
-import type { TcpFlag } from '../parse/tcpdump'
+import { formatEndpoint, type TcpFlag } from '../parse/tcpdump'
+import type { Connection } from '../rules/types'
 
 export interface SequenceArrow {
   flag: TcpFlag

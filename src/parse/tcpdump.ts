@@ -5,6 +5,10 @@ export interface Endpoint {
   port: number
 }
 
+export function formatEndpoint(endpoint: Endpoint): string {
+  return `${endpoint.ip}:${endpoint.port}`
+}
+
 interface RawLine {
   raw: string
 }
@@ -66,9 +70,13 @@ export function parseLine(raw: string): ParsedLine {
   }
 }
 
-export function parseTcpdump(text: string): ParsedLine[] {
+export function splitTcpdumpLines(text: string): string[] {
   if (text === '') return []
   const lines = text.split(/\r\n|\n|\r/)
   if (lines.at(-1) === '') lines.pop()
-  return lines.map(parseLine)
+  return lines
+}
+
+export function parseTcpdump(text: string): ParsedLine[] {
+  return splitTcpdumpLines(text).map(parseLine)
 }

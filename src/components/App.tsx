@@ -1,7 +1,5 @@
-import { useState } from 'react'
-import { analyzeHandshake, type HandshakeAnalysis } from '../analyze/handshake'
-import { parseTcpdump } from '../parse/tcpdump'
-import { ConnectionCard } from './ConnectionCard'
+import { Fragment, useState } from 'react'
+import { analyzeRules, type RuleAnalysis } from '../rules'
 import { InputPanel } from './InputPanel'
 import { UnparsedList } from './UnparsedList'
 
@@ -14,16 +12,16 @@ const sample = [
   '12:34:56.849100 IP 198.51.100.20.443 > 192.0.2.10.51234: Flags [P.], seq 1:33, ack 1, win 510, length 32',
 ].join('\n')
 
-function resultMessage(analysis: HandshakeAnalysis | null): string {
+function resultMessage(analysis: RuleAnalysis | null): string {
   if (analysis === null) return 'tcpdump の出力を貼り付けて「図にする」を押してください。'
   if (analysis.parsedCount === 0) return '解釈できる IPv4 TCP 行がありませんでした。'
-  if (analysis.connections.length === 0) return 'ハンドシェイクの開始や応答を示す行がありませんでした。'
-  return `${analysis.connections.length} 件の接続`
+  if (analysis.findings.length === 0) return 'ハンドシェイクの開始や応答を示す行がありませんでした。'
+  return `${analysis.findings.length} 件の接続`
 }
 
 export function App() {
   const [input, setInput] = useState('')
-  const [analysis, setAnalysis] = useState<HandshakeAnalysis | null>(null)
+  const [analysis, setAnalysis] = useState<RuleAnalysis | null>(null)
 
   return (
     <div className="page">
@@ -37,7 +35,7 @@ export function App() {
         <InputPanel
           value={input}
           onChange={setInput}
-          onAnalyze={() => setAnalysis(input === '' ? null : analyzeHandshake(parseTcpdump(input)))}
+          onAnalyze={() => setAnalysis(input === '' ? null : analyzeRules(input))}
           onSample={() => setInput(sample)}
           onClear={() => {
             setInput('')
@@ -46,13 +44,13 @@ export function App() {
         />
         <section className="results" aria-labelledby="results-heading">
           <h2 id="results-heading">接続結果</h2>
-          <p className={analysis?.connections.length ? 'result-count' : 'empty'} role="status">
+          <p className={analysis?.findings.length ? 'result-count' : 'empty'} role="status">
             {resultMessage(analysis)}
           </p>
-          {analysis?.connections.length ? (
+          {analysis?.findings.length ? (
             <div className="connection-list">
-              {analysis.connections.map((connection) => (
-                <ConnectionCard connection={connection} key={connection.id} />
+              {analysis.findings.map(({ rule, finding }) => (
+                <Fragment key={`${rule.id}:${finding.id}`}>{rule.render(finding)}</Fragment>
               ))}
             </div>
           ) : null}

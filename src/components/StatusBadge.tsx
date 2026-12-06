@@ -1,4 +1,4 @@
-import type { HandshakeStatus } from '../analyze/handshake'
+import type { HandshakeStatus } from '../rules/types'
 
 const labels: Record<HandshakeStatus, string> = {
   success: '成功',
