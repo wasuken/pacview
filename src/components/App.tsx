@@ -1,6 +1,7 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useReducer, useState } from 'react'
 import { analyzeRules, type RuleAnalysis } from '../rules'
 import { InputPanel } from './InputPanel'
+import { ArrowSelectionContext, DetailDrawer, drawerReducer } from './DetailDrawer'
 import { Overview } from './Overview'
 import { DataScaleContext } from './SequenceDiagram'
 import { UnparsedList } from './UnparsedList'
@@ -27,13 +28,14 @@ function scrollToConnection(cardId: string) {
 export function App() {
   const [input, setInput] = useState('')
   const [analysis, setAnalysis] = useState<RuleAnalysis | null>(null)
+  const [selection, dispatch] = useReducer(drawerReducer, null)
   const maxBytes = analysis?.findings.reduce((maximum, { finding }) => {
     const { leftToRight, rightToLeft } = finding.lifecycle.data
     return Math.max(maximum, leftToRight.bytes, rightToLeft.bytes)
   }, 0)
 
   return (
-    <div className="page">
+    <div className={selection ? 'page page--drawer' : 'page'}>
       <header className="page-header">
         <p className="app-name">PacView</p>
         <h1>TCP接続ビューア</h1>
@@ -44,11 +46,15 @@ export function App() {
         <InputPanel
           value={input}
           onChange={setInput}
-          onAnalyze={() => setAnalysis(input === '' ? null : analyzeRules(input))}
+          onAnalyze={() => {
+            dispatch({ type: 'close' })
+            setAnalysis(input === '' ? null : analyzeRules(input))
+          }}
           onSample={() => setInput(sample)}
           onClear={() => {
             setInput('')
             setAnalysis(null)
+            dispatch({ type: 'close' })
           }}
         />
         <section className="results" aria-labelledby="results-heading">
@@ -58,17 +64,20 @@ export function App() {
           </p>
           {analysis && <Overview analysis={analysis} onSelect={scrollToConnection} />}
           {analysis?.findings.length ? (
-            <DataScaleContext.Provider value={maxBytes}>
-              <div className="connection-list">
-                {analysis.findings.map(({ rule, finding }) => (
-                  <Fragment key={`${rule.id}:${finding.id}`}>{rule.render(finding)}</Fragment>
-                ))}
-              </div>
-            </DataScaleContext.Provider>
+            <ArrowSelectionContext.Provider value={dispatch}>
+              <DataScaleContext.Provider value={maxBytes}>
+                <div className="connection-list">
+                  {analysis.findings.map(({ rule, finding }) => (
+                    <Fragment key={`${rule.id}:${finding.id}`}>{rule.render(finding)}</Fragment>
+                  ))}
+                </div>
+              </DataScaleContext.Provider>
+            </ArrowSelectionContext.Provider>
           ) : null}
           <UnparsedList lines={analysis?.outside ?? []} />
         </section>
       </main>
+      {selection && <DetailDrawer selection={selection} dispatch={dispatch} />}
     </div>
   )
 }

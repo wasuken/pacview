@@ -15,14 +15,18 @@ interface RawLine {
 
 export interface TcpLine extends RawLine {
   kind: 'tcp'
+  lineNumber: number
   timestamp: string
   timestampUs: number
   source: Endpoint
   destination: Endpoint
   flag: TcpFlag
   seq?: number
+  seqEnd?: number
   ack?: number
+  win?: number
   length: number
+  options?: string
 }
 
 export interface UnparsedLine extends RawLine {
@@ -31,7 +35,7 @@ export interface UnparsedLine extends RawLine {
 
 export type ParsedLine = TcpLine | UnparsedLine
 
-const tcpLinePattern = /^(?<timestamp>(?:\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]) )?(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{6})[ \t]+IP[ \t]+(?<source>\d{1,3}(?:\.\d{1,3}){3}\.\d{1,5}) > (?<destination>\d{1,3}(?:\.\d{1,3}){3}\.\d{1,5}): Flags \[(?<flag>S\.?|\.|P\.|F\.|R\.?)\](?:, cksum 0x[0-9a-f]+ \((?:correct|incorrect -> 0x[0-9a-f]+)\))?(?:, seq (?<seq>\d+)(?::(?<seqEnd>\d+))?)?(?:, ack (?<ack>\d+))?(?:, win \d+)?(?:, urg \d+)?(?:, options \[[^\]\r\n]*\])?, length (?<length>\d+)[ \t]*$/
+const tcpLinePattern = /^(?<timestamp>(?:\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]) )?(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{6})[ \t]+IP[ \t]+(?<source>\d{1,3}(?:\.\d{1,3}){3}\.\d{1,5}) > (?<destination>\d{1,3}(?:\.\d{1,3}){3}\.\d{1,5}): Flags \[(?<flag>S\.?|\.|P\.|F\.|R\.?)\](?:, cksum 0x[0-9a-f]+ \((?:correct|incorrect -> 0x[0-9a-f]+)\))?(?:, seq (?<seq>\d+)(?::(?<seqEnd>\d+))?)?(?:, ack (?<ack>\d+))?(?:, win (?<win>\d+))?(?:, urg \d+)?(?:, options (?<options>\[[^\]\r\n]*\]))?, length (?<length>\d+)[ \t]*$/
 const dayUs = 86_400_000_000
 
 function parseTimestamp(timestamp: string): number | undefined {
@@ -58,7 +62,7 @@ function parseEndpoint(address: string): Endpoint | undefined {
   return { ip: parts.slice(0, 4).join('.'), port }
 }
 
-export function parseLine(raw: string): ParsedLine {
+export function parseLine(raw: string, lineNumber = 1): ParsedLine {
   const groups = tcpLinePattern.exec(raw)?.groups
   if (!groups) return { kind: 'unparsed', raw }
 
@@ -69,6 +73,7 @@ export function parseLine(raw: string): ParsedLine {
   const seq = groups.seq === undefined ? undefined : Number(groups.seq)
   const ack = groups.ack === undefined ? undefined : Number(groups.ack)
   const seqEnd = groups.seqEnd === undefined ? undefined : Number(groups.seqEnd)
+  const win = Number(groups.win)
   const values = [length, seq, ack, seqEnd]
 
   if (!source || !destination || timestampUs === undefined
@@ -79,14 +84,18 @@ export function parseLine(raw: string): ParsedLine {
   return {
     kind: 'tcp',
     raw,
+    lineNumber,
     timestamp: groups.timestamp,
     timestampUs,
     source,
     destination,
     flag: groups.flag as TcpFlag,
     seq,
+    seqEnd,
     ack,
+    win: Number.isSafeInteger(win) ? win : undefined,
     length,
+    options: groups.options,
   }
 }
 
@@ -98,7 +107,7 @@ export function splitTcpdumpLines(text: string): string[] {
 }
 
 export function parseTcpdump(text: string): ParsedLine[] {
-  return normalizeCaptureTimes(splitTcpdumpLines(text).map(parseLine))
+  return normalizeCaptureTimes(splitTcpdumpLines(text).map((raw, index) => parseLine(raw, index + 1)))
 }
 
 export function normalizeCaptureTimes(lines: readonly ParsedLine[]): ParsedLine[] {

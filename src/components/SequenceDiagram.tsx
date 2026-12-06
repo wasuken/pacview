@@ -1,7 +1,8 @@
-import { createContext, useId } from 'react'
+import { createContext, useContext, useId } from 'react'
 import { formatEndpoint } from '../parse/tcpdump'
 import type { Connection, Finding } from '../rules/types'
 import type { SequenceLayout } from '../render/layout'
+import { ArrowSelectionContext, drawerId } from './DetailDrawer'
 
 export const DataScaleContext = createContext<number | undefined>(undefined)
 
@@ -9,6 +10,7 @@ export function SequenceDiagram({ connection, layout }: { connection: Connection
   const titleId = useId()
   const descriptionId = useId()
   const arrowId = useId()
+  const dispatch = useContext(ArrowSelectionContext)
   const lifecycle = 'lifecycle' in connection ? connection.lifecycle : undefined
   const leftLabel = lifecycle?.midstream ? '左' : 'クライアント'
   const rightLabel = lifecycle?.midstream ? '右' : 'サーバー'
@@ -23,7 +25,7 @@ export function SequenceDiagram({ connection, layout }: { connection: Connection
     <svg
       className="diagram"
       viewBox={`0 0 ${layout.width} ${layout.height}`}
-      role="img"
+      role={dispatch ? 'group' : 'img'}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
     >
@@ -41,25 +43,50 @@ export function SequenceDiagram({ connection, layout }: { connection: Connection
       {[layout.leftX, layout.rightX].map((x) => (
         <line key={x} className="diagram-lifeline" x1={x} x2={x} y1={layout.lifelineTop} y2={layout.lifelineBottom} />
       ))}
-      {layout.arrows.map((arrow) => (
-        <g key={arrow.y}>
-          <line
-            className="diagram-arrow"
-            strokeWidth={arrow.strokeWidth}
-            x1={arrow.startX}
-            x2={arrow.endX}
-            y1={arrow.y}
-            y2={arrow.y}
-            markerEnd={`url(#${arrowId})`}
-          />
-          <rect className="diagram-label-background" {...arrow.labelBox} rx="4" />
-          {arrow.labelRows.map(({ text, y }, index) => (
-            <text key={y} className={index === 0 ? 'diagram-flag' : 'diagram-detail'} x={layout.labelX} y={y}>
-              {text}
-            </text>
-          ))}
-        </g>
-      ))}
+      {layout.arrows.map((arrow) => {
+        const select = dispatch ? () => dispatch({ type: 'open', selection: { arrow, connection } }) : undefined
+        return (
+          <g
+            key={arrow.y}
+            role={select ? 'button' : undefined}
+            tabIndex={select ? 0 : undefined}
+            aria-label={select ? `${arrow.startX < arrow.endX ? '左→右' : '右→左'} ${arrow.label} ${arrow.elapsed} の詳細` : undefined}
+            aria-controls={select ? drawerId : undefined}
+            onClick={select}
+            onKeyDown={select && ((event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                select()
+              }
+            })}
+          >
+            {select && (
+              <rect
+                className="diagram-arrow-hit"
+                x={layout.leftX}
+                y={arrow.labelBox.y}
+                width={layout.rightX - layout.leftX}
+                height={arrow.y - arrow.labelBox.y + 6}
+              />
+            )}
+            <line
+              className="diagram-arrow"
+              strokeWidth={arrow.strokeWidth}
+              x1={arrow.startX}
+              x2={arrow.endX}
+              y1={arrow.y}
+              y2={arrow.y}
+              markerEnd={`url(#${arrowId})`}
+            />
+            <rect className="diagram-label-background" {...arrow.labelBox} rx="4" />
+            {arrow.labelRows.map(({ text, y }, index) => (
+              <text key={y} className={index === 0 ? 'diagram-flag' : 'diagram-detail'} x={layout.labelX} y={y}>
+                {text}
+              </text>
+            ))}
+          </g>
+        )
+      })}
     </svg>
   )
 }

@@ -26,6 +26,7 @@ export interface TcpLifecycle {
     rightToLeft: TrafficTotal
   }
   firstDataUs: Partial<Record<'leftToRight' | 'rightToLeft', number>>
+  dataLines: Record<'leftToRight' | 'rightToLeft', number[]>
   ackCount: number
   ending: 'fin' | 'rst' | 'none'
   closing: TcpLine[]

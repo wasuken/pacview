@@ -15,6 +15,7 @@ export interface SequenceArrow {
   numbers: string
   timestamp: string
   atUs: number
+  sourceLines: readonly number[]
   strokeWidth: number
   startX: number
   endX: number
@@ -84,6 +85,7 @@ export function layoutSequence(connection: Connection | Finding, maxBytes?: numb
       numbers,
       timestamp,
       atUs: timestampUs - firstUs,
+      sourceLines: [packet.lineNumber],
       strokeWidth: baseStroke,
       fromLeft: formatEndpoint(packet.source) === client,
     }
@@ -103,6 +105,7 @@ export function layoutSequence(connection: Connection | Finding, maxBytes?: numb
         numbers: '',
         timestamp: '',
         atUs: timestampUs - firstUs,
+        sourceLines: lifecycle.dataLines[direction],
         strokeWidth: strokeWidth(bytes, scale),
         fromLeft: direction === 'leftToRight',
       })

@@ -16,10 +16,10 @@ export function analyzeRules(text: string): RuleAnalysis {
   const buckets = new Map<Rule, Packet[]>(activeRules.map((rule) => [rule, []]))
   let parsedCount = 0
 
-  const claimed = splitTcpdumpLines(text).map((raw): { rule?: Rule; line: ParsedLine } => {
+  const claimed = splitTcpdumpLines(text).map((raw, index): { rule?: Rule; line: ParsedLine } => {
     for (const rule of activeRules) {
       const packet = rule.parse(raw)
-      if (packet !== null) return { rule, line: packet }
+      if (packet !== null) return { rule, line: { ...packet, lineNumber: index + 1 } }
     }
 
     return { line: { kind: 'unparsed', raw } }
