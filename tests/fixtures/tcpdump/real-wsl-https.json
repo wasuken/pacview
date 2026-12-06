@@ -302,5 +302,111 @@
     39,
     40,
     41
-  ]
+  ],
+  "lifecycle": {
+    "connections": [
+      {
+        "left": "198.51.100.20:443",
+        "right": "192.0.2.10:38790",
+        "status": "incomplete",
+        "midstream": true,
+        "ackCount": 1,
+        "ending": "none",
+        "data": {
+          "leftToRight": {
+            "packets": 1,
+            "bytes": 28
+          },
+          "rightToLeft": {
+            "packets": 1,
+            "bytes": 32
+          }
+        }
+      },
+      {
+        "left": "192.0.2.10:47528",
+        "right": "198.51.100.20:443",
+        "status": "success",
+        "midstream": false,
+        "ackCount": 9,
+        "ending": "fin",
+        "data": {
+          "leftToRight": {
+            "packets": 5,
+            "bytes": 4462
+          },
+          "rightToLeft": {
+            "packets": 5,
+            "bytes": 5828
+          }
+        }
+      },
+      {
+        "left": "192.0.2.10:42056",
+        "right": "198.51.100.20:443",
+        "status": "incomplete",
+        "midstream": true,
+        "ackCount": 2,
+        "ending": "none",
+        "data": {
+          "leftToRight": {
+            "packets": 0,
+            "bytes": 0
+          },
+          "rightToLeft": {
+            "packets": 0,
+            "bytes": 0
+          }
+        }
+      },
+      {
+        "left": "192.0.2.10:42046",
+        "right": "198.51.100.20:443",
+        "status": "incomplete",
+        "midstream": true,
+        "ackCount": 2,
+        "ending": "none",
+        "data": {
+          "leftToRight": {
+            "packets": 0,
+            "bytes": 0
+          },
+          "rightToLeft": {
+            "packets": 0,
+            "bytes": 0
+          }
+        }
+      },
+      {
+        "left": "192.0.2.10:38016",
+        "right": "198.51.100.20:443",
+        "status": "success",
+        "midstream": false,
+        "ackCount": 85,
+        "ending": "fin",
+        "data": {
+          "leftToRight": {
+            "packets": 5,
+            "bytes": 4496
+          },
+          "rightToLeft": {
+            "packets": 136,
+            "bytes": 189099
+          }
+        }
+      }
+    ],
+    "outsideIndices": [
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41
+    ]
+  }
 }

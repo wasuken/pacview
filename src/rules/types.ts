@@ -13,7 +13,26 @@ export interface Connection {
   packets: TcpLine[]
 }
 
-export type Finding = Connection
+export interface TrafficTotal {
+  packets: number
+  bytes: number
+}
+
+export interface TcpLifecycle {
+  midstream: boolean
+  handshake: TcpLine[]
+  data: {
+    leftToRight: TrafficTotal
+    rightToLeft: TrafficTotal
+  }
+  ackCount: number
+  ending: 'fin' | 'rst' | 'none'
+  closing: TcpLine[]
+}
+
+export interface Finding extends Connection {
+  lifecycle: TcpLifecycle
+}
 
 export type Rule = {
   id: string

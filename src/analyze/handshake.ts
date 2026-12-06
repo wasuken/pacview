@@ -1,5 +1,5 @@
 import type { ParsedLine } from '../parse/tcpdump'
-import { tcpRule } from '../rules/tcp'
+import { analyzeHandshakePackets } from '../rules/tcp'
 import type { Connection } from '../rules/types'
 
 export { formatEndpoint } from '../parse/tcpdump'
@@ -13,7 +13,7 @@ export interface HandshakeAnalysis {
 
 export function analyzeHandshake(lines: readonly ParsedLine[]): HandshakeAnalysis {
   const packets = lines.filter((line) => line.kind === 'tcp')
-  const connections = tcpRule.analyze(packets)
+  const connections = analyzeHandshakePackets(packets)
   const included = new Set(connections.flatMap((connection) => connection.packets))
   return {
     connections,

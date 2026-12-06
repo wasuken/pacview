@@ -15,7 +15,6 @@ const sample = [
 function resultMessage(analysis: RuleAnalysis | null): string {
   if (analysis === null) return 'tcpdump の出力を貼り付けて「図にする」を押してください。'
   if (analysis.parsedCount === 0) return '解釈できる IPv4 TCP 行がありませんでした。'
-  if (analysis.findings.length === 0) return 'ハンドシェイクの開始や応答を示す行がありませんでした。'
   return `${analysis.findings.length} 件の接続`
 }
 
@@ -27,8 +26,8 @@ export function App() {
     <div className="page">
       <header className="page-header">
         <p className="app-name">PacView</p>
-        <h1>TCPハンドシェイクビューア</h1>
-        <p className="subtitle">tcpdump のテキストから、接続ごとの 3 ウェイハンドシェイクを図にします。</p>
+        <h1>TCP接続ビューア</h1>
+        <p className="subtitle">tcpdump のテキストから、TCP接続ごとのハンドシェイク、データ交換、切断を図にします。</p>
         <p className="privacy">入力はブラウザの外に送信されません</p>
       </header>
       <main className="workspace">

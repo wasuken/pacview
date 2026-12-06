@@ -36,7 +36,7 @@ export function analyzeRules(text: string): RuleAnalysis {
 
   return {
     findings,
-    outside: lines.filter((line) => line.kind !== 'tcp' || !included.has(line)),
+    outside: lines.filter((line) => line.raw.trim() !== '' && (line.kind !== 'tcp' || !included.has(line))),
     parsedCount,
   }
 }

@@ -1,0 +1,42 @@
+{
+  "connections": [
+    {
+      "client": "192.0.2.10:51234",
+      "server": "198.51.100.20:443",
+      "status": "success",
+      "packetIndices": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "outsideIndices": [
+    3,
+    4
+  ],
+  "unparsedIndices": [],
+  "lifecycle": {
+    "connections": [
+      {
+        "left": "192.0.2.10:51234",
+        "right": "198.51.100.20:443",
+        "status": "success",
+        "midstream": false,
+        "ackCount": 0,
+        "ending": "rst",
+        "data": {
+          "leftToRight": {
+            "packets": 1,
+            "bytes": 24
+          },
+          "rightToLeft": {
+            "packets": 0,
+            "bytes": 0
+          }
+        }
+      }
+    ],
+    "outsideIndices": []
+  }
+}

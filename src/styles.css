@@ -171,6 +171,18 @@ button:hover { border-color: var(--accent); background: var(--inset); }
   font: 700 clamp(0.79rem, 1.4vw, 0.94rem)/1.45 var(--mono);
 }
 
+.connection-status, .connection-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.connection-summary {
+  margin: 0 0.15rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .status-badge {
   display: inline-block;
   padding: 0.22rem 0.55rem;

@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { ConnectionCard } from '../components/ConnectionCard'
 import { formatEndpoint, parseLine, type TcpLine } from '../parse/tcpdump'
-import type { Connection, HandshakeStatus, Rule } from './types'
+import type { Connection, Finding, HandshakeStatus, Rule, TcpLifecycle } from './types'
 
 interface IndexedPacket {
   index: number
@@ -73,13 +73,99 @@ export function analyzeHandshakePackets(packets: readonly TcpLine[]): Connection
   return connections
 }
 
+function isTraffic(packet: TcpLine): boolean {
+  return packet.flag === '.' || packet.flag === 'P.'
+}
+
+function acknowledgesFin(packet: TcpLine, fin: TcpLine): boolean {
+  return isTraffic(packet) && packet.length === 0
+    && formatEndpoint(packet.source) !== formatEndpoint(fin.source)
+    && (packet.ack === undefined || fin.seq === undefined
+      || packet.ack === ((fin.seq + fin.length + 1) >>> 0))
+}
+
+function collectClosing(packets: readonly TcpLine[], midstream: boolean): Pick<TcpLifecycle, 'ending' | 'closing'> {
+  const fins = new Map<string, TcpLine>()
+  let finalAck: TcpLine | undefined
+
+  for (const packet of packets) {
+    if (packet.flag === 'R' || packet.flag === 'R.') {
+      return { ending: 'rst', closing: [packet] }
+    }
+    if (packet.flag === 'F.') {
+      const sender = formatEndpoint(packet.source)
+      if (!fins.has(sender)) fins.set(sender, packet)
+      continue
+    }
+    if (!midstream && !finalAck && fins.size === 2) {
+      const lastFin = [...fins.values()][1]
+      if (acknowledgesFin(packet, lastFin)) finalAck = packet
+    }
+  }
+
+  const closing = [...fins.values()]
+  if (finalAck) closing.push(finalAck)
+  return { ending: fins.size === 2 ? 'fin' : 'none', closing }
+}
+
+function analyzeConnections(packets: readonly TcpLine[]): Finding[] {
+  const findings: Finding[] = []
+
+  for (const [id, group] of groupPackets(packets)) {
+    const connection = collectHandshake(id, group)
+    const stream = group.map(({ packet }) => packet)
+    const syn = connection?.packets.find((packet) => packet.flag === 'S')
+    const midstream = syn === undefined
+    const client = (syn ?? stream[0]).source
+    const server = (syn ?? stream[0]).destination
+    const leftAddress = formatEndpoint(client)
+    const handshake: TcpLine[] = []
+    if (!midstream && connection) {
+      for (const flag of ['S', 'S.', '.']) {
+        const packet = connection.packets.find((candidate) => candidate.flag === flag)
+        if (packet) handshake.push(packet)
+      }
+    }
+    const { ending, closing } = collectClosing(stream, midstream)
+    const handshakeAck = handshake.find((packet) => packet.flag === '.')
+    const closingAck = closing.find(isTraffic)
+    const data = {
+      leftToRight: { packets: 0, bytes: 0 },
+      rightToLeft: { packets: 0, bytes: 0 },
+    }
+    let ackCount = 0
+
+    for (const packet of stream) {
+      if (!isTraffic(packet)) continue
+      if (packet.length > 0) {
+        const total = formatEndpoint(packet.source) === leftAddress ? data.leftToRight : data.rightToLeft
+        total.packets++
+        total.bytes += packet.length
+      } else if (packet !== handshakeAck && packet !== closingAck) {
+        ackCount++
+      }
+    }
+
+    findings.push({
+      id,
+      client,
+      server,
+      status: connection?.status ?? 'incomplete',
+      packets: stream,
+      lifecycle: { midstream, handshake, data, ackCount, ending, closing },
+    })
+  }
+
+  return findings
+}
+
 export const tcpRule: Rule = {
   id: 'tcp',
   parse(line) {
     const packet = parseLine(line)
     return packet.kind === 'tcp' ? packet : null
   },
-  analyze: analyzeHandshakePackets,
+  analyze: analyzeConnections,
   render(finding) {
     return createElement(ConnectionCard, { connection: finding })
   },
