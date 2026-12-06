@@ -133,12 +133,15 @@ function analyzeConnections(packets: readonly TcpLine[]): Finding[] {
       leftToRight: { packets: 0, bytes: 0 },
       rightToLeft: { packets: 0, bytes: 0 },
     }
+    const firstDataUs: TcpLifecycle['firstDataUs'] = {}
     let ackCount = 0
 
     for (const packet of stream) {
       if (!isTraffic(packet)) continue
       if (packet.length > 0) {
-        const total = formatEndpoint(packet.source) === leftAddress ? data.leftToRight : data.rightToLeft
+        const direction = formatEndpoint(packet.source) === leftAddress ? 'leftToRight' : 'rightToLeft'
+        const total = data[direction]
+        firstDataUs[direction] ??= packet.timestampUs
         total.packets++
         total.bytes += packet.length
       } else if (packet !== handshakeAck && packet !== closingAck) {
@@ -152,7 +155,7 @@ function analyzeConnections(packets: readonly TcpLine[]): Finding[] {
       server,
       status: connection?.status ?? 'incomplete',
       packets: stream,
-      lifecycle: { midstream, handshake, data, ackCount, ending, closing },
+      lifecycle: { midstream, handshake, data, firstDataUs, ackCount, ending, closing },
     })
   }
 

@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { analyzeRules, type RuleAnalysis } from '../rules'
 import { InputPanel } from './InputPanel'
+import { DataScaleContext } from './SequenceDiagram'
 import { UnparsedList } from './UnparsedList'
 
 const sample = [
@@ -21,6 +22,10 @@ function resultMessage(analysis: RuleAnalysis | null): string {
 export function App() {
   const [input, setInput] = useState('')
   const [analysis, setAnalysis] = useState<RuleAnalysis | null>(null)
+  const maxBytes = analysis?.findings.reduce((maximum, { finding }) => {
+    const { leftToRight, rightToLeft } = finding.lifecycle.data
+    return Math.max(maximum, leftToRight.bytes, rightToLeft.bytes)
+  }, 0)
 
   return (
     <div className="page">
@@ -47,11 +52,13 @@ export function App() {
             {resultMessage(analysis)}
           </p>
           {analysis?.findings.length ? (
-            <div className="connection-list">
-              {analysis.findings.map(({ rule, finding }) => (
-                <Fragment key={`${rule.id}:${finding.id}`}>{rule.render(finding)}</Fragment>
-              ))}
-            </div>
+            <DataScaleContext.Provider value={maxBytes}>
+              <div className="connection-list">
+                {analysis.findings.map(({ rule, finding }) => (
+                  <Fragment key={`${rule.id}:${finding.id}`}>{rule.render(finding)}</Fragment>
+                ))}
+              </div>
+            </DataScaleContext.Provider>
           ) : null}
           <UnparsedList lines={analysis?.outside ?? []} />
         </section>

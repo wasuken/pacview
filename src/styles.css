@@ -206,8 +206,9 @@ button:hover { border-color: var(--accent); background: var(--inset); }
 .diagram text { fill: currentColor; }
 .diagram-endpoint { font-size: 15px; font-weight: 650; }
 .diagram-lifeline { stroke: var(--muted); stroke-dasharray: 3 5; }
-.diagram-arrow { stroke: var(--accent); stroke-width: 1.5; }
+.diagram-arrow { stroke: var(--accent); }
 .diagram-arrowhead { fill: var(--accent); }
+.diagram-label-background { fill: var(--inset); }
 
 .diagram-flag, .diagram-detail {
   font-family: var(--mono);

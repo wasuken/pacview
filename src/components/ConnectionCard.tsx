@@ -1,7 +1,8 @@
-import { useId } from 'react'
+import { useContext, useId } from 'react'
 import { formatEndpoint } from '../parse/tcpdump'
 import type { Connection, Finding, TcpLifecycle } from '../rules/types'
-import { SequenceDiagram } from './SequenceDiagram'
+import { layoutSequence } from '../render/layout'
+import { DataScaleContext, SequenceDiagram } from './SequenceDiagram'
 import { StatusBadge } from './StatusBadge'
 
 const endingLabels: Record<TcpLifecycle['ending'], string> = {
@@ -12,6 +13,7 @@ const endingLabels: Record<TcpLifecycle['ending'], string> = {
 
 export function ConnectionCard({ connection }: { connection: Connection | Finding }) {
   const titleId = useId()
+  const layout = layoutSequence(connection, useContext(DataScaleContext))
   const client = formatEndpoint(connection.client)
   const server = formatEndpoint(connection.server)
   const lifecycle = 'lifecycle' in connection ? connection.lifecycle : undefined
@@ -31,9 +33,11 @@ export function ConnectionCard({ connection }: { connection: Connection | Findin
         <p className="connection-summary">
           <span>{endingLabels[lifecycle.ending]}</span>
           <span>{`ACK ×${lifecycle.ackCount}`}</span>
+          <span>{`継続 ${layout.duration}`}</span>
+          {layout.rtt && <span>{`RTT ${layout.rtt}`}</span>}
         </p>
       )}
-      <SequenceDiagram connection={connection} />
+      <SequenceDiagram connection={connection} layout={layout} />
     </article>
   )
 }

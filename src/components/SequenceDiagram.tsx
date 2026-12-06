@@ -1,13 +1,14 @@
-import { useId } from 'react'
+import { createContext, useId } from 'react'
 import { formatEndpoint } from '../parse/tcpdump'
 import type { Connection, Finding } from '../rules/types'
-import { layoutSequence } from '../render/layout'
+import type { SequenceLayout } from '../render/layout'
 
-export function SequenceDiagram({ connection }: { connection: Connection | Finding }) {
+export const DataScaleContext = createContext<number | undefined>(undefined)
+
+export function SequenceDiagram({ connection, layout }: { connection: Connection | Finding; layout: SequenceLayout }) {
   const titleId = useId()
   const descriptionId = useId()
   const arrowId = useId()
-  const layout = layoutSequence(connection)
   const lifecycle = 'lifecycle' in connection ? connection.lifecycle : undefined
   const leftLabel = lifecycle?.midstream ? '左' : 'クライアント'
   const rightLabel = lifecycle?.midstream ? '右' : 'サーバー'
@@ -15,7 +16,7 @@ export function SequenceDiagram({ connection }: { connection: Connection | Findi
     const direction = arrow.startX === layout.leftX
       ? `${leftLabel} → ${rightLabel}`
       : `${rightLabel} → ${leftLabel}`
-    return [arrow.timestamp, direction, arrow.label, arrow.numbers].filter(Boolean).join(' ')
+    return [arrow.elapsed, direction, arrow.label, arrow.timestamp, arrow.numbers].filter(Boolean).join(' ')
   }).join('。')
 
   return (
@@ -31,7 +32,7 @@ export function SequenceDiagram({ connection }: { connection: Connection | Findi
       </title>
       <desc id={descriptionId}>{description}</desc>
       <defs>
-        <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10.5" markerHeight="10.5" markerUnits="userSpaceOnUse" orient="auto">
           <path className="diagram-arrowhead" d="M 0 0 L 10 5 L 0 10 Z" />
         </marker>
       </defs>
@@ -42,20 +43,21 @@ export function SequenceDiagram({ connection }: { connection: Connection | Findi
       ))}
       {layout.arrows.map((arrow) => (
         <g key={arrow.y}>
-          <text className="diagram-flag" x={layout.labelX} y={arrow.y - 9}>{arrow.label}</text>
           <line
             className="diagram-arrow"
+            strokeWidth={arrow.strokeWidth}
             x1={arrow.startX}
             x2={arrow.endX}
             y1={arrow.y}
             y2={arrow.y}
             markerEnd={`url(#${arrowId})`}
           />
-          {arrow.timestamp && (
-            <text className="diagram-detail" x={layout.labelX} y={arrow.y + 20}>
-              {[arrow.timestamp, arrow.numbers].filter(Boolean).join('  ·  ')}
+          <rect className="diagram-label-background" {...arrow.labelBox} rx="4" />
+          {arrow.labelRows.map(({ text, y }, index) => (
+            <text key={y} className={index === 0 ? 'diagram-flag' : 'diagram-detail'} x={layout.labelX} y={y}>
+              {text}
             </text>
-          )}
+          ))}
         </g>
       ))}
     </svg>

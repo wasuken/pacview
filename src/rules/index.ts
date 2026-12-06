@@ -1,4 +1,4 @@
-import { splitTcpdumpLines, type ParsedLine } from '../parse/tcpdump'
+import { normalizeCaptureTimes, splitTcpdumpLines, type ParsedLine } from '../parse/tcpdump'
 import { tcpRule } from './tcp'
 import type { Finding, Packet, Rule } from './types'
 
@@ -16,17 +16,21 @@ export function analyzeRules(text: string): RuleAnalysis {
   const buckets = new Map<Rule, Packet[]>(activeRules.map((rule) => [rule, []]))
   let parsedCount = 0
 
-  const lines = splitTcpdumpLines(text).map((raw): ParsedLine => {
-    for (const [rule, packets] of buckets) {
+  const claimed = splitTcpdumpLines(text).map((raw): { rule?: Rule; line: ParsedLine } => {
+    for (const rule of activeRules) {
       const packet = rule.parse(raw)
-      if (packet !== null) {
-        packets.push(packet)
-        parsedCount++
-        return packet
-      }
+      if (packet !== null) return { rule, line: packet }
     }
 
-    return { kind: 'unparsed', raw }
+    return { line: { kind: 'unparsed', raw } }
+  })
+  const lines = normalizeCaptureTimes(claimed.map(({ line }) => line))
+  lines.forEach((line, index) => {
+    const { rule } = claimed[index]
+    if (line.kind === 'tcp' && rule) {
+      buckets.get(rule)?.push(line)
+      parsedCount++
+    }
   })
 
   const findings = [...buckets].flatMap(([rule, packets]) =>

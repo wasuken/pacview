@@ -1,0 +1,17 @@
+{
+  "connections": [
+    {
+      "client": "192.0.2.10:51234",
+      "server": "198.51.100.20:443",
+      "status": "success",
+      "packetIndices": [0, 1, 2]
+    }
+  ],
+  "outsideIndices": [3, 4],
+  "unparsedIndices": [],
+  "timing": {
+    "atUs": [0, 200000, 220000, 230000, 245000],
+    "duration": "245.0 ms",
+    "rtt": "200.0 ms"
+  }
+}
