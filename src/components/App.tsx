@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { analyzeRules, type RuleAnalysis } from '../rules'
 import { InputPanel } from './InputPanel'
+import { Overview } from './Overview'
 import { DataScaleContext } from './SequenceDiagram'
 import { UnparsedList } from './UnparsedList'
 
@@ -17,6 +18,10 @@ function resultMessage(analysis: RuleAnalysis | null): string {
   if (analysis === null) return 'tcpdump の出力を貼り付けて「図にする」を押してください。'
   if (analysis.parsedCount === 0) return '解釈できる IPv4 TCP 行がありませんでした。'
   return `${analysis.findings.length} 件の接続`
+}
+
+function scrollToConnection(cardId: string) {
+  document.getElementById(cardId)?.scrollIntoView({ behavior: 'smooth' })
 }
 
 export function App() {
@@ -51,6 +56,7 @@ export function App() {
           <p className={analysis?.findings.length ? 'result-count' : 'empty'} role="status">
             {resultMessage(analysis)}
           </p>
+          {analysis && <Overview analysis={analysis} onSelect={scrollToConnection} />}
           {analysis?.findings.length ? (
             <DataScaleContext.Provider value={maxBytes}>
               <div className="connection-list">

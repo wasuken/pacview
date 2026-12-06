@@ -2,6 +2,7 @@ import { useContext, useId } from 'react'
 import { formatEndpoint } from '../parse/tcpdump'
 import type { Connection, Finding, TcpLifecycle } from '../rules/types'
 import { layoutSequence } from '../render/layout'
+import { connectionCardId } from '../summary'
 import { DataScaleContext, SequenceDiagram } from './SequenceDiagram'
 import { StatusBadge } from './StatusBadge'
 
@@ -19,7 +20,7 @@ export function ConnectionCard({ connection }: { connection: Connection | Findin
   const lifecycle = 'lifecycle' in connection ? connection.lifecycle : undefined
 
   return (
-    <article className="connection-card" aria-labelledby={titleId}>
+    <article id={connectionCardId(connection)} className="connection-card" aria-labelledby={titleId}>
       <header className="connection-header">
         <h3 id={titleId}>
           <span>{client}</span><span>↔</span><span>{server}</span>
