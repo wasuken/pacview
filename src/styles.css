@@ -145,6 +145,21 @@ button:hover { border-color: var(--accent); background: var(--inset); }
 
 .primary-button:hover { box-shadow: 0 0 0 1px var(--accent); }
 
+.input-panel button:disabled { cursor: wait; opacity: 0.6; box-shadow: none; }
+
+.file-status:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.file-status progress { width: 5rem; accent-color: var(--accent); }
+.file-error { color: var(--refused-ink); }
+
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .result-count, .empty { margin: 0.65rem 0 0; font-size: 0.9rem; }

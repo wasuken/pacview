@@ -16,7 +16,7 @@ const sample = [
 ].join('\n')
 
 function resultMessage(analysis: RuleAnalysis | null): string {
-  if (analysis === null) return 'tcpdump の出力を貼り付けて「図にする」を押してください。'
+  if (analysis === null) return 'ファイルを選ぶか、tcpdump の出力を貼り付けて「図にする」を押してください。'
   if (analysis.parsedCount === 0) return '解釈できる IPv4 TCP 行がありませんでした。'
   return `${analysis.findings.length} 件の接続`
 }
@@ -28,11 +28,41 @@ function scrollToConnection(cardId: string) {
 export function App() {
   const [input, setInput] = useState('')
   const [analysis, setAnalysis] = useState<RuleAnalysis | null>(null)
+  const [isLoadingFile, setIsLoadingFile] = useState(false)
+  const [fileError, setFileError] = useState('')
   const [selection, dispatch] = useReducer(drawerReducer, null)
   const maxBytes = analysis?.findings.reduce((maximum, { finding }) => {
     const { leftToRight, rightToLeft } = finding.lifecycle.data
     return Math.max(maximum, leftToRight.bytes, rightToLeft.bytes)
   }, 0)
+
+  async function loadFile(file: File) {
+    setFileError('')
+    setIsLoadingFile(true)
+    try {
+      // Allow a paint before reading and analyzing even a small file.
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+      const contents = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+      if (contents.includes('\0')) {
+        setFileError('tcpdump のテキスト出力を選んでください。')
+        return
+      }
+      if (contents.trim() === '') {
+        setFileError('ファイルが空です。tcpdump の出力が入ったファイルを選んでください。')
+        return
+      }
+      const nextAnalysis = analyzeRules(contents)
+      setInput(contents)
+      setAnalysis(nextAnalysis)
+      dispatch({ type: 'close' })
+    } catch {
+      setFileError('ファイルを処理できませんでした。UTF-8 のテキストファイルを選んでください。')
+    } finally {
+      setIsLoadingFile(false)
+    }
+  }
 
   return (
     <div className={selection ? 'page page--drawer' : 'page'}>
@@ -45,13 +75,21 @@ export function App() {
       <main className="workspace">
         <InputPanel
           value={input}
+          isLoadingFile={isLoadingFile}
+          fileError={fileError}
+          onLoadFile={loadFile}
           onChange={setInput}
           onAnalyze={() => {
+            setFileError('')
             dispatch({ type: 'close' })
             setAnalysis(input === '' ? null : analyzeRules(input))
           }}
-          onSample={() => setInput(sample)}
+          onSample={() => {
+            setFileError('')
+            setInput(sample)
+          }}
           onClear={() => {
+            setFileError('')
             setInput('')
             setAnalysis(null)
             dispatch({ type: 'close' })
